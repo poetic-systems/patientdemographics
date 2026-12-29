@@ -65,21 +65,49 @@ func ExtractPatientAndIdentifiers(r io.Reader) (*ccdapatientdemographics.RawPati
 	return &result, nil
 }
 
+var fipsToState = map[string]string{
+	"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE", "11": "DC", "12": "FL", "13": "GA",
+	"15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA", "20": "KS", "21": "KY", "22": "LA", "23": "ME", "24": "MD",
+	"25": "MA", "26": "MI", "27": "MN", "28": "MS", "29": "MO", "30": "MT", "31": "NE", "32": "NV", "33": "NH", "34": "NJ",
+	"35": "NM", "36": "NY", "37": "NC", "38": "ND", "39": "OH", "40": "OK", "41": "OR", "42": "PA", "44": "RI", "45": "SC",
+	"46": "SD", "47": "TN", "48": "TX", "49": "UT", "50": "VT", "51": "VA", "53": "WA", "54": "WV", "55": "WI", "56": "WY",
+}
+
+// normalizeRoot strips "urn:oid:" prefixes so roots can be compared against OID strings.
+func normalizeRoot(root string) string {
+	return strings.TrimPrefix(root, "urn:oid:")
+}
+
 func classifyPatientRoleIDs(ids []ccdapatientdemographics.ID, out *ccdapatientdemographics.RawPatientData) {
+	// Range by value: prefixing a driver-license Extension below must not
+	// mutate the caller's slice (result.Demographics shares it via line 41).
 	for _, id := range ids {
 		if id.Extension == "" {
 			continue
 		}
+		root := normalizeRoot(id.Root)
 		switch {
-		case id.Root == "2.16.840.1.113883.4.1":
+		case root == "2.16.840.1.113883.4.1":
 			out.SSN = id.Extension
 			if len(id.Extension) >= 4 {
 				out.SSNLast4 = id.Extension[len(id.Extension)-4:]
 			}
-		case strings.HasPrefix(id.Root, "2.16.840.1.113883.4.3."):
-			// TODO: capture the issuing state from the FIPS code in id.Root
+		case strings.HasPrefix(root, "2.16.840.1.113883.4.3."):
+			arc := strings.TrimPrefix(root, "2.16.840.1.113883.4.3.")
+
+			// Zero-pad the arc (e.g. "4" -> "04") to match the TIGER keys.
+			if len(arc) == 1 {
+				arc = "0" + arc
+			}
+
+			// Unknown arcs stay unprefixed: without a known state code in
+			// the OID, free-text AssigningAuthorityName is not trusted to
+			// identify a state.
+			if state, ok := fipsToState[arc]; ok {
+				id.Extension = fmt.Sprintf("US-%s|%s", state, id.Extension)
+			}
 			out.DriversLicenses = append(out.DriversLicenses, id)
-		case id.Root == "2.16.840.1.113883.4.927" || id.Root == "2.16.840.1.113883.4.572":
+		case root == "2.16.840.1.113883.4.927" || root == "2.16.840.1.113883.4.572":
 			// Medicare MBI or HICN
 			out.InsuranceIDs = append(out.InsuranceIDs, id)
 		default:
