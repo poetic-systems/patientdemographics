@@ -11,9 +11,10 @@ const MaxKnownNames = 4
 
 // ToMap returns the demographics as the raw map[string]string that a poem-core
 // rule set takes, with the same keys as fhirpatientdemographics.ToMap: given,
-// family, birthDate, line, zip, phone, email and ssnLast4. Further names go under
-// "given.1", "family.1" and so on, up to MaxKnownNames, legal ("L") names first
-// and repeats left out. A value that is absent is left out of the map.
+// family, birthDate, line, zip, phone, email and ssnLast4. Further names, phones
+// and emails go under "given.1", "phone.1" and so on, up to MaxKnownNames, legal
+// ("L") names first and repeats left out. The i-th address gives "line.i" and
+// "zip.i". A value that is absent is left out of the map.
 func (r RawPatientData) ToMap() map[string]string {
 	m := map[string]string{}
 	var givens, families []string
@@ -24,20 +25,25 @@ func (r RawPatientData) ToMap() map[string]string {
 	setNumbered(m, "given", givens)
 	setNumbered(m, "family", families)
 	set(m, "birthDate", birthDate(r.Demographics.Patient.BirthTime.Value))
+	var phones, emails []string
 	for _, t := range r.Demographics.Telecoms {
 		switch scheme, v, _ := strings.Cut(t.Value, ":"); strings.ToLower(scheme) {
 		case "tel":
-			setFirst(m, "phone", v)
+			phones = append(phones, v)
 		case "mailto":
-			setFirst(m, "email", v)
+			emails = append(emails, v)
 		}
 	}
-	if len(r.Demographics.Addresses) > 0 {
-		a := r.Demographics.Addresses[0]
-		if len(a.StreetLines) > 0 {
-			set(m, "line", a.StreetLines[0])
+	setNumbered(m, "phone", phones)
+	setNumbered(m, "email", emails)
+	for i, a := range r.Demographics.Addresses {
+		if i == MaxKnownNames {
+			break
 		}
-		set(m, "zip", a.PostalCode)
+		if len(a.StreetLines) > 0 {
+			setAt(m, "line", i, a.StreetLines[0])
+		}
+		setAt(m, "zip", i, a.PostalCode)
 	}
 	set(m, "ssnLast4", r.SSNLast4)
 	return m
@@ -80,6 +86,19 @@ func birthDate(ts string) string {
 	return d
 }
 
+// numberedKey is key for i == 0 and "key.i" after, the rule set's convention for
+// names.
+func numberedKey(key string, i int) string {
+	if i == 0 {
+		return key
+	}
+	return fmt.Sprintf("%s.%d", key, i)
+}
+
+func setAt(m map[string]string, key string, i int, v string) {
+	set(m, numberedKey(key, i), v)
+}
+
 func setNumbered(m map[string]string, key string, vals []string) {
 	i := 0
 	seen := map[string]bool{}
@@ -91,11 +110,7 @@ func setNumbered(m map[string]string, key string, vals []string) {
 			return
 		}
 		seen[strings.ToLower(v)] = true
-		if i == 0 {
-			m[key] = v
-		} else {
-			m[fmt.Sprintf("%s.%d", key, i)] = v
-		}
+		m[numberedKey(key, i)] = v
 		i++
 	}
 }
@@ -103,12 +118,5 @@ func setNumbered(m map[string]string, key string, vals []string) {
 func set(m map[string]string, key, v string) {
 	if v = strings.TrimSpace(v); v != "" {
 		m[key] = v
-	}
-}
-
-// setFirst sets key only if it is not already set, so the first value wins.
-func setFirst(m map[string]string, key, v string) {
-	if _, ok := m[key]; !ok {
-		set(m, key, v)
 	}
 }

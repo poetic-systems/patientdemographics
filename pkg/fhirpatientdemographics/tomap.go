@@ -29,20 +29,25 @@ func (p PatientDemographics) ToMap() map[string]string {
 	setNumbered(m, "given", givens)
 	setNumbered(m, "family", families)
 	set(m, "birthDate", p.BirthDate)
+	var phones, emails []string
 	for _, t := range p.Telecom {
 		switch t.System {
 		case "phone":
-			setFirst(m, "phone", t.Value)
+			phones = append(phones, t.Value)
 		case "email":
-			setFirst(m, "email", t.Value)
+			emails = append(emails, t.Value)
 		}
 	}
-	if len(p.Address) > 0 {
-		a := p.Address[0]
-		if len(a.Line) > 0 {
-			set(m, "line", a.Line[0])
+	setNumbered(m, "phone", phones)
+	setNumbered(m, "email", emails)
+	for i, a := range p.Address {
+		if i == MaxKnownNames {
+			break
 		}
-		set(m, "zip", a.PostalCode)
+		if len(a.Line) > 0 {
+			setAt(m, "line", i, a.Line[0])
+		}
+		setAt(m, "zip", i, a.PostalCode)
 	}
 	for _, id := range p.Identifier {
 		if id.System == ssnSystem {
@@ -74,6 +79,19 @@ func orderedNames(p PatientDemographics) []name {
 	return append(official, rest...)
 }
 
+// numberedKey is key for i == 0 and "key.i" after, the rule set's convention for
+// names.
+func numberedKey(key string, i int) string {
+	if i == 0 {
+		return key
+	}
+	return fmt.Sprintf("%s.%d", key, i)
+}
+
+func setAt(m map[string]string, key string, i int, v string) {
+	set(m, numberedKey(key, i), v)
+}
+
 func setNumbered(m map[string]string, key string, vals []string) {
 	i := 0
 	seen := map[string]bool{}
@@ -85,11 +103,7 @@ func setNumbered(m map[string]string, key string, vals []string) {
 			return
 		}
 		seen[strings.ToLower(v)] = true
-		if i == 0 {
-			m[key] = v
-		} else {
-			m[fmt.Sprintf("%s.%d", key, i)] = v
-		}
+		m[numberedKey(key, i)] = v
 		i++
 	}
 }

@@ -28,7 +28,7 @@ func TestToMap(t *testing.T) {
 		"given": "Robert", "given.1": "Q", "given.2": "Bobby",
 		"family": "Smith-Jones", "family.1": "Smith",
 		"birthDate": "1980-01-02", "line": "1 Main St", "zip": "02139",
-		"phone": "+1(555)555-1212", "email": "a@example.org", "ssnLast4": "6789",
+		"phone": "+1(555)555-1212", "phone.1": "+1(555)555-9999", "email": "a@example.org", "ssnLast4": "6789",
 	}
 	if got := r.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)
@@ -60,5 +60,20 @@ func TestToMapCapsNames(t *testing.T) {
 	m := RawPatientData{Demographics: PatientRole{Patient: Patient{Names: ns}}}.ToMap()
 	if _, ok := m["family.4"]; ok || m["family.3"] != "D" {
 		t.Errorf("want 4 families, got %v", m)
+	}
+}
+
+func TestToMapMultipleAddresses(t *testing.T) {
+	r := RawPatientData{Demographics: PatientRole{Addresses: []Address{
+		{StreetLines: []string{"1 Main St"}, PostalCode: "02134"},
+		{PostalCode: "10001"},
+		{StreetLines: []string{"9 Elm St"}},
+	}}}
+	want := map[string]string{
+		"line": "1 Main St", "zip": "02134",
+		"zip.1": "10001", "line.2": "9 Elm St",
+	}
+	if got := r.ToMap(); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v\nwant %v", got, want)
 	}
 }

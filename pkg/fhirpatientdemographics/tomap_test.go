@@ -35,6 +35,7 @@ func TestToMap(t *testing.T) {
 		"family": "Jones", "family.1": "Smith",
 		"birthDate": "1980-02-03",
 		"phone":     "555-0100",
+		"phone.1":   "555-0101",
 		"email":     "jo@example.com",
 		"line":      "1 Main St",
 		"zip":       "02134",
@@ -68,5 +69,22 @@ func TestToMapCapsKnownNames(t *testing.T) {
 	got := p.ToMap()
 	if len(got) != MaxKnownNames || got["given.3"] != "d" || got["given.4"] != "" {
 		t.Errorf("ToMap() = %v, want %d given keys up to given.3", got, MaxKnownNames)
+	}
+}
+
+func TestToMapMultipleAddresses(t *testing.T) {
+	var p PatientDemographics
+	if err := json.Unmarshal([]byte(`{"address": [
+	  {"line": ["1 Main St"], "postalCode": "02134"},
+	  {"postalCode": "10001"},
+	  {"line": ["9 Elm St"]}]}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"line": "1 Main St", "zip": "02134",
+		"zip.1": "10001", "line.2": "9 Elm St",
+	}
+	if got := p.ToMap(); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v\nwant %v", got, want)
 	}
 }
