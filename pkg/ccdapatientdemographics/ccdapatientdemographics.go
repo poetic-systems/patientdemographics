@@ -24,12 +24,19 @@ type Patient struct {
 	Birthplace               Birthplace `xml:"birthplace"`
 }
 
+// Given is a <given> name part. Qualifier "CL" marks the name the person is
+// called by (a nickname).
+type Given struct {
+	Qualifier string `xml:"qualifier,attr"`
+	Value     string `xml:",chardata"`
+}
+
 type Name struct {
-	Use    string   `xml:"use,attr"`
-	Givens []string `xml:"given"`
-	Family string   `xml:"family"`
-	Suffix string   `xml:"suffix"`
-	Text   string   `xml:",chardata"`
+	Use    string  `xml:"use,attr"`
+	Givens []Given `xml:"given"`
+	Family string  `xml:"family"`
+	Suffix string  `xml:"suffix"`
+	Text   string  `xml:",chardata"`
 }
 
 type Address struct {

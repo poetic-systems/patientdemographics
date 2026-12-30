@@ -1,6 +1,7 @@
 package ccdapatientdemographics
 
 import (
+	"encoding/xml"
 	"reflect"
 	"testing"
 )
@@ -16,8 +17,8 @@ func TestToMap(t *testing.T) {
 			},
 			Patient: Patient{
 				Names: []Name{
-					{Use: "P", Givens: []string{"Bobby"}, Family: "Smith"},
-					{Use: "L", Givens: []string{"Robert", "Q"}, Family: "Smith-Jones"},
+					{Use: "P", Givens: []Given{{Value: "Bobby"}}, Family: "Smith"},
+					{Use: "L", Givens: []Given{{Value: "Robert"}, {Value: "Q"}}, Family: "Smith-Jones"},
 				},
 				BirthTime: Value{Value: "19800102103000-0500"},
 			},
@@ -75,5 +76,37 @@ func TestToMapMultipleAddresses(t *testing.T) {
 	}
 	if got := r.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)
+	}
+}
+
+func names(t *testing.T, xmlNames string) map[string]string {
+	var p Patient
+	if err := xml.Unmarshal([]byte("<patient>"+xmlNames+"</patient>"), &p); err != nil {
+		t.Fatal(err)
+	}
+	return RawPatientData{Demographics: PatientRole{Patient: p}}.ToMap()
+}
+
+func TestToMapSuffix(t *testing.T) {
+	for _, c := range []struct {
+		name, xml string
+		want      map[string]string
+	}{
+		{"in given", `<name><given>John Jr</given><family>Doe</family></name>`, map[string]string{"given": "John", "family": "Doe", "suffix": "Jr"}},
+		{"element wins", `<name><given>John Sr</given><suffix>III</suffix></name>`, map[string]string{"given": "John", "suffix": "III"}},
+		{"element only", `<name><given>John</given><suffix>Jr</suffix></name>`, map[string]string{"given": "John", "suffix": "Jr"}},
+		{"not a whole token", `<name><given>Bill</given><given>Ira</given><given>Trevor</given></name>`, map[string]string{"given": "Bill", "given.1": "Ira", "given.2": "Trevor"}},
+	} {
+		if got := names(t, c.xml); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: ToMap() = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestToMapNickname(t *testing.T) {
+	got := names(t, `<name use="L"><given>William</given><given qualifier="CL">Bill</given><given qualifier="MID">James</given><family>Smith</family></name>`)
+	want := map[string]string{"given": "William", "given.1": "James", "nickname": "Bill", "family": "Smith"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ToMap() = %v, want %v", got, want)
 	}
 }
