@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/poetic-systems/patient-demographics-parser/pkg/fhirpatientdemographics"
+	"github.com/poetic-systems/patientdemographics/pkg/fhirpatientdemographics"
 )
 
 // StreamPatients reads from an io.Reader containing either a single Patient

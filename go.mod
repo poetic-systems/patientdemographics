@@ -1,3 +1,3 @@
-module github.com/poetic-systems/patient-demographics-parser
+module github.com/poetic-systems/patientdemographics
 
 go 1.25.0

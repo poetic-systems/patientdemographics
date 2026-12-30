@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/poetic-systems/patient-demographics-parser/pkg/fhirpatientdemographics"
+	"github.com/poetic-systems/patientdemographics/pkg/fhirpatientdemographics"
 )
 
 func TestStreamPatientsToMap(t *testing.T) {

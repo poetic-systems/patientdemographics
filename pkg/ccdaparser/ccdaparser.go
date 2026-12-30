@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/poetic-systems/patient-demographics-parser/pkg/ccdapatientdemographics"
+	"github.com/poetic-systems/patientdemographics/pkg/ccdapatientdemographics"
 )
 
 func ExtractPatientAndIdentifiers(r io.Reader) (*ccdapatientdemographics.RawPatientData, error) {
