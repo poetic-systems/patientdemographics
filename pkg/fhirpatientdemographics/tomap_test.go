@@ -24,7 +24,7 @@ func TestToMap(t *testing.T) {
 	    {"system": "email", "value": "jo@example.com"}
 	  ],
 	  "birthDate": "1980-02-03",
-	  "address": [{"line": ["1 Main St", "Apt 2"], "postalCode": "02134"}]
+	  "address": [{"line": ["1 Main St", "Apt 2"], "city": "Boston", "state": "MA", "postalCode": "02134"}]
 	}`
 	var p PatientDemographics
 	if err := json.Unmarshal([]byte(patient), &p); err != nil {
@@ -38,7 +38,9 @@ func TestToMap(t *testing.T) {
 		"phone.1":   "555-0101",
 		"email":     "jo@example.com",
 		"line":      "1 Main St",
-		"zip":       "02134",
+		"city":      "Boston",
+		"region":    "MA",
+		"postal":    "02134",
 		"ssnLast4":  "2298",
 	}
 	if got := p.ToMap(); !reflect.DeepEqual(got, want) {
@@ -81,8 +83,8 @@ func TestToMapMultipleAddresses(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"line": "1 Main St", "zip": "02134",
-		"zip.1": "10001", "line.2": "9 Elm St",
+		"line": "1 Main St", "postal": "02134",
+		"postal.1": "10001", "line.2": "9 Elm St",
 	}
 	if got := p.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)

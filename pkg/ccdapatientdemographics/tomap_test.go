@@ -8,7 +8,7 @@ import (
 func TestToMap(t *testing.T) {
 	r := RawPatientData{
 		Demographics: PatientRole{
-			Addresses: []Address{{StreetLines: []string{"1 Main St", "Apt 2"}, PostalCode: "02139"}},
+			Addresses: []Address{{StreetLines: []string{"1 Main St", "Apt 2"}, City: "Cambridge", State: "MA", PostalCode: "02139"}},
 			Telecoms: []Telecom{
 				{Value: "mailto:a@example.org"},
 				{Value: "tel:+1(555)555-1212"},
@@ -27,7 +27,7 @@ func TestToMap(t *testing.T) {
 	want := map[string]string{
 		"given": "Robert", "given.1": "Q", "given.2": "Bobby",
 		"family": "Smith-Jones", "family.1": "Smith",
-		"birthDate": "1980-01-02", "line": "1 Main St", "zip": "02139",
+		"birthDate": "1980-01-02", "line": "1 Main St", "city": "Cambridge", "region": "MA", "postal": "02139",
 		"phone": "+1(555)555-1212", "phone.1": "+1(555)555-9999", "email": "a@example.org", "ssnLast4": "6789",
 	}
 	if got := r.ToMap(); !reflect.DeepEqual(got, want) {
@@ -70,8 +70,8 @@ func TestToMapMultipleAddresses(t *testing.T) {
 		{StreetLines: []string{"9 Elm St"}},
 	}}}
 	want := map[string]string{
-		"line": "1 Main St", "zip": "02134",
-		"zip.1": "10001", "line.2": "9 Elm St",
+		"line": "1 Main St", "postal": "02134",
+		"postal.1": "10001", "line.2": "9 Elm St",
 	}
 	if got := r.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)

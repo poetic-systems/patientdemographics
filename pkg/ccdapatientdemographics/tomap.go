@@ -11,10 +11,10 @@ const MaxKnownNames = 4
 
 // ToMap returns the demographics as the raw map[string]string that a poem-core
 // rule set takes, with the same keys as fhirpatientdemographics.ToMap: given,
-// family, birthDate, line, zip, phone, email and ssnLast4. Further names, phones
+// family, birthDate, line, city, region, postal, phone, email and ssnLast4. Further names, phones
 // and emails go under "given.1", "phone.1" and so on, up to MaxKnownNames, legal
-// ("L") names first and repeats left out. The i-th address gives "line.i" and
-// "zip.i". A value that is absent is left out of the map.
+// ("L") names first and repeats left out. The i-th address gives "line.i", "city.i",
+// "region.i" and "postal.i". A value that is absent is left out of the map.
 func (r RawPatientData) ToMap() map[string]string {
 	m := map[string]string{}
 	var givens, families []string
@@ -43,7 +43,9 @@ func (r RawPatientData) ToMap() map[string]string {
 		if len(a.StreetLines) > 0 {
 			setAt(m, "line", i, a.StreetLines[0])
 		}
-		setAt(m, "zip", i, a.PostalCode)
+		setAt(m, "city", i, a.City)
+		setAt(m, "region", i, a.State)
+		setAt(m, "postal", i, a.PostalCode)
 	}
 	set(m, "ssnLast4", r.SSNLast4)
 	return m
