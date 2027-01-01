@@ -13,7 +13,7 @@ const MaxKnownNames = 4
 const ssnSystem = "http://hl7.org/fhir/sid/us-ssn"
 
 // ToMap returns the demographics as the raw map[string]string that a poem-core
-// rule set takes. Keys are the rule set's: given, family, birthDate, line, zip,
+// rule set takes. Keys are the rule set's: given, family, birthDate, line, city, region, postal,
 // phone, email and ssnLast4. Further names go under "given.1", "family.1" and so
 // on, up to MaxKnownNames, official names first and repeats left out. A value that is absent is left
 // out of the map, not set to the empty string.
@@ -47,7 +47,9 @@ func (p PatientDemographics) ToMap() map[string]string {
 		if len(a.Line) > 0 {
 			setAt(m, "line", i, a.Line[0])
 		}
-		setAt(m, "zip", i, a.PostalCode)
+		setAt(m, "city", i, a.City)
+		setAt(m, "region", i, a.State)
+		setAt(m, "postal", i, a.PostalCode)
 	}
 	for _, id := range p.Identifier {
 		if id.System == ssnSystem {
