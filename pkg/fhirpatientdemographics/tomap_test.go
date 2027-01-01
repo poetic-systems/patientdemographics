@@ -67,6 +67,7 @@ func TestToMapCapsKnownNames(t *testing.T) {
 		Use    string   `json:"use"`
 		Family string   `json:"family"`
 		Given  []string `json:"given"`
+		Suffix []string `json:"suffix"`
 	}{{Given: []string{"a", "b", "c", "d", "e", "f"}}}}
 	got := p.ToMap()
 	if len(got) != MaxKnownNames || got["given.3"] != "d" || got["given.4"] != "" {
@@ -88,5 +89,40 @@ func TestToMapMultipleAddresses(t *testing.T) {
 	}
 	if got := p.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v\nwant %v", got, want)
+	}
+}
+
+func TestToMapSuffix(t *testing.T) {
+	for _, c := range []struct {
+		name, json string
+		want       map[string]string
+	}{
+		{"in given", `{"given": ["John Jr"], "family": "Doe"}`, map[string]string{"given": "John", "family": "Doe", "suffix": "Jr"}},
+		{"period and case", `{"given": ["Al", "Bo III."]}`, map[string]string{"given": "Al", "given.1": "Bo", "suffix": "III."}},
+		{"element wins", `{"given": ["John Sr"], "suffix": ["III"]}`, map[string]string{"given": "John", "suffix": "III"}},
+		{"element only", `{"given": ["John"], "suffix": ["Jr"]}`, map[string]string{"given": "John", "suffix": "Jr"}},
+		{"not a whole token", `{"given": ["Bill", "Ira", "Trevor"]}`, map[string]string{"given": "Bill", "given.1": "Ira", "given.2": "Trevor"}},
+		{"suffix alone is a given", `{"given": ["Jr"]}`, map[string]string{"given": "Jr"}},
+	} {
+		var p PatientDemographics
+		if err := json.Unmarshal([]byte(`{"name": [`+c.json+`]}`), &p); err != nil {
+			t.Fatal(err)
+		}
+		if got := p.ToMap(); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: ToMap() = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestToMapNickname(t *testing.T) {
+	var p PatientDemographics
+	if err := json.Unmarshal([]byte(`{"name": [
+	  {"use": "nickname", "given": ["Bill"]},
+	  {"use": "official", "family": "Smith", "given": ["William", "James"]}]}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"given": "William", "given.1": "James", "nickname": "Bill", "family": "Smith"}
+	if got := p.ToMap(); !reflect.DeepEqual(got, want) {
+		t.Errorf("ToMap() = %v, want %v", got, want)
 	}
 }

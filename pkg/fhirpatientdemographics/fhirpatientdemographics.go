@@ -12,6 +12,7 @@ type PatientDemographics struct {
 		Use    string   `json:"use"`
 		Family string   `json:"family"`
 		Given  []string `json:"given"`
+		Suffix []string `json:"suffix"`
 	} `json:"name"`
 	Telecom []struct {
 		System string `json:"system"` // phone, email
